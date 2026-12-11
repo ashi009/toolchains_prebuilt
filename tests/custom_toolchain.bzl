@@ -1,5 +1,7 @@
 """Custom ToolchainInfo rule and consumer test rule."""
 
+load("//:toolchain.bzl", "PrebuiltInfo")
+
 CustomJqInfo = provider(
     doc = "Custom provider for testing external toolchain overrides.",
     fields = {
@@ -14,6 +16,7 @@ def _custom_jq_toolchain_impl(ctx):
         DefaultInfo(files = depset([binary])),
         platform_common.ToolchainInfo(
             executable = binary,
+            prebuilt = PrebuiltInfo(executable = binary),
             custom = CustomJqInfo(
                 bin = binary,
                 tag = "custom-provider-ok",

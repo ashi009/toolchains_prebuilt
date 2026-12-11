@@ -23,14 +23,6 @@ platform(
     ],
 )
 
-platform(
-    name = "windows_amd64",
-    constraint_values = [
-        "@platforms//os:windows",
-        "@platforms//cpu:x86_64",
-    ],
-)
-
 resolver_test_suite(name = "resolver_tests")
 
 genrule(
@@ -51,6 +43,7 @@ sh_test(
         "$(location :jq_genrule)",
         "$(location :custom_jq_out)",
         "$(location @factory_toolchains//jq:exec)",
+        "$(location @prebuilt_toolchains//jq_custom:exec)",
     ],
     data = [
         ":custom_jq_out",
@@ -58,5 +51,6 @@ sh_test(
         "@factory_toolchains//jq:exec",
         "@prebuilt_toolchains//jq:exec",
         "@prebuilt_toolchains//jq:target",
+        "@prebuilt_toolchains//jq_custom:exec",
     ],
 )

@@ -5,42 +5,36 @@ def _make_defs_bzl(toolchain_type):
 
 def _resolved_toolchain_impl(ctx):
     tc = ctx.toolchains[{tc_type}]
-    binary = getattr(tc, "executable", None)
-    if not binary and hasattr(tc, "default"):
-        files = tc.default.files.to_list()
-        if files:
-            binary = files[0]
+    if not hasattr(tc, "prebuilt"):
+        fail("Toolchain {tc_label} must expose `prebuilt = PrebuiltInfo(...)` on ToolchainInfo to use :resolved_toolchain/:exec.")
+    info = tc.prebuilt
+    if not info.executable:
+        fail("Toolchain {tc_label} PrebuiltInfo.executable must be a File.")
 
     out = ctx.outputs.executable
-    if binary:
-        ctx.actions.symlink(
-            output = out,
-            target_file = binary,
-            is_executable = True,
-        )
-    else:
-        ctx.actions.write(
-            output = out,
-            content = "",
-            is_executable = True,
-        )
+    ctx.actions.symlink(
+        output = out,
+        target_file = info.executable,
+        is_executable = True,
+    )
 
-    runfiles = ctx.runfiles(files = [binary] if binary else [])
-    if hasattr(tc, "default"):
-        runfiles = runfiles.merge(tc.default.default_runfiles)
-    elif hasattr(tc, "files"):
-        runfiles = runfiles.merge(ctx.runfiles(transitive_files = tc.files))
+    runfiles = ctx.runfiles(files = [info.executable])
+    if info.runfiles:
+        runfiles = runfiles.merge(info.runfiles)
+    elif info.files:
+        runfiles = runfiles.merge(ctx.runfiles(transitive_files = info.files))
 
     providers = [
         tc,
+        info,
         DefaultInfo(
             executable = out,
             files = depset([out]),
             runfiles = runfiles,
         ),
     ]
-    if hasattr(tc, "template_variables"):
-        providers.append(tc.template_variables)
+    if info.template_variables:
+        providers.append(info.template_variables)
     return providers
 
 resolved_toolchain = rule(
@@ -48,11 +42,10 @@ resolved_toolchain = rule(
     executable = True,
     toolchains = [{tc_type}],
 )
-""".format(tc_type = repr(toolchain_type))
+""".format(tc_type = repr(toolchain_type), tc_label = toolchain_type)
 
 def _make_tool_build(tool):
     name = tool["name"]
-    resolve_for = tool.get("resolve_for", "exec")
     custom_type = tool["toolchain_type"]
     effective_type = custom_type if custom_type else ":toolchain_type"
 
@@ -80,41 +73,29 @@ def _make_tool_build(tool):
     lines.extend([
         'resolved_toolchain(name = "resolved_toolchain")',
         "",
+        "alias(",
+        '    name = "exec",',
+        '    actual = ":resolved_toolchain",',
+        ")",
+        "",
+        "alias(",
+        "    name = {},".format(repr(name)),
+        '    actual = ":exec",',
+        ")",
+        "",
     ])
-    if resolve_for == "exec":
-        lines.extend([
-            "alias(",
-            '    name = "exec",',
-            '    actual = ":resolved_toolchain",',
-            ")",
-            "",
-            "alias(",
-            "    name = {},".format(repr(name)),
-            '    actual = ":exec",',
-            ")",
-            "",
-        ])
-    else:
-        lines.extend([
-            "alias(",
-            "    name = {},".format(repr(name)),
-            '    actual = ":target",',
-            ")",
-            "",
-        ])
 
     select_entries = []
     for entry in tool["platforms"]:
         plat = entry["platform"]
         repo = entry["repo"]
-        plat_constraints = entry.get("platform_constraints") or entry["exec_compatible_with"] or entry["target_compatible_with"]
         exec_constraints = entry["exec_compatible_with"]
         target_constraints = entry["target_compatible_with"]
 
         lines.extend([
             "config_setting(",
             '    name = "is_{}",'.format(plat),
-            "    constraint_values = {},".format(repr(plat_constraints)),
+            "    constraint_values = {},".format(repr(exec_constraints)),
             ")",
             "",
         ])
@@ -123,9 +104,8 @@ def _make_tool_build(tool):
         lines.extend([
             "toolchain(",
             '    name = "{}_toolchain",'.format(plat),
+            "    exec_compatible_with = {},".format(repr(exec_constraints)),
         ])
-        if exec_constraints:
-            lines.append("    exec_compatible_with = {},".format(repr(exec_constraints)))
         if target_constraints:
             lines.append("    target_compatible_with = {},".format(repr(target_constraints)))
         lines.extend([

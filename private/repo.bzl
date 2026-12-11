@@ -3,38 +3,26 @@
 _DEFAULT_TOOLCHAIN_BZL = str(Label("//:toolchain.bzl"))
 
 def _prebuilt_binary_repo_impl(rctx):
-    sha256 = rctx.attr.sha256
-    integrity = rctx.attr.integrity
     exec_rel = rctx.attr.executable
-
+    common = {
+        "url": rctx.attr.urls,
+        "sha256": rctx.attr.sha256,
+        "integrity": rctx.attr.integrity,
+    }
     if rctx.attr.is_archive:
-        kwargs = {
-            "url": rctx.attr.urls,
-        }
-        if sha256:
-            kwargs["sha256"] = sha256
-        if integrity:
-            kwargs["integrity"] = integrity
-        if rctx.attr.archive_type:
-            kwargs["type"] = rctx.attr.archive_type
-        if rctx.attr.strip_prefix:
-            kwargs["stripPrefix"] = rctx.attr.strip_prefix
-        rctx.download_and_extract(**kwargs)
+        rctx.download_and_extract(
+            type = rctx.attr.archive_type,
+            stripPrefix = rctx.attr.strip_prefix,
+            **common
+        )
     else:
-        kwargs = {
-            "url": rctx.attr.urls,
-            "output": exec_rel,
-            "executable": True,
-        }
-        if sha256:
-            kwargs["sha256"] = sha256
-        if integrity:
-            kwargs["integrity"] = integrity
-        rctx.download(**kwargs)
+        rctx.download(
+            output = exec_rel,
+            executable = True,
+            **common
+        )
 
-    if rctx.attr.toolchain_snippet:
-        toolchain_block = rctx.attr.toolchain_snippet
-    elif rctx.attr.toolchain_bzl and rctx.attr.toolchain_rule:
+    if rctx.attr.toolchain_bzl and rctx.attr.toolchain_rule:
         toolchain_block = """load({bzl}, {rule_str})
 
 {rule}(
@@ -110,7 +98,6 @@ prebuilt_binary_repo = repository_rule(
         "strip_prefix": attr.string(default = ""),
         "toolchain_bzl": attr.string(default = ""),
         "toolchain_rule": attr.string(default = ""),
-        "toolchain_snippet": attr.string(default = ""),
         "urls": attr.string_list(mandatory = True),
         "var_name": attr.string(default = ""),
     },

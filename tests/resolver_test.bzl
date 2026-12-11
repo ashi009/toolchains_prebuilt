@@ -9,7 +9,8 @@ def _spec(**overrides):
         "version": "1.0.0",
         "url": "",
         "urls": {},
-        "checksums": {},
+        "sha256s": {},
+        "integrities": {},
         "archive_type": "",
         "archive_types": {},
         "strip_prefix": "",
@@ -17,7 +18,6 @@ def _spec(**overrides):
         "executable": "",
         "executables": {},
         "platform_names": {},
-        "resolve_for": "exec",
         "vars": {},
         "target_compatible_with": [],
     }
@@ -31,8 +31,10 @@ def _raw_binary_test_impl(ctx):
         name = "jq",
         version = "1.7.1",
         url = "https://example.com/jq-{version}/jq-{os}-{goarch}{ext}",
-        checksums = {
+        sha256s = {
             "darwin_arm64": "0bbe619e663e0de2c550be2fe0d240d076799d6f8a652b70fa04aea8a8362e8a",
+        },
+        integrities = {
             "windows_amd64": "sha256-abcdef==",
         },
     )
@@ -78,7 +80,7 @@ def _archive_and_fallback_test_impl(ctx):
             "windows_amd64": "bin/apk{ext}",
         },
         vars = {"alpine": "3.23"},
-        checksums = {
+        sha256s = {
             "linux_arm64": "143368f68426465c03827b0a8bda7c27af428d7815ddc4758c6345217f51a093",
             "windows_amd64": "2f09bd13af3e6c215ec26c4520b38c33013a5700a0e99a6d6625f9a1a3722a8e",
         },
@@ -107,9 +109,9 @@ def _auto_archive_detection_test_impl(ctx):
     spec = _spec(
         name = "demo",
         version = "2.0.0",
-        url = "https://example.com/demo-{os}-{arch}.tar.gz?download=1",
+        url = "https://example.com/demo-{os}-{arch}.tar.gz?download=1#frag",
         executable = "bin/demo{ext}",
-        checksums = {"linux_amd64": "deadbeef"},
+        sha256s = {"linux_amd64": "deadbeef"},
         target_compatible_with = ["@platforms//os:linux"],
     )
 
@@ -123,7 +125,7 @@ def _auto_archive_detection_test_impl(ctx):
 
 auto_archive_detection_test = unittest.make(_auto_archive_detection_test_impl)
 
-def _platform_names_and_target_resolve_test_impl(ctx):
+def _platform_names_test_impl(ctx):
     env = unittest.begin(ctx)
 
     binaryen_spec = _spec(
@@ -136,7 +138,7 @@ def _platform_names_and_target_resolve_test_impl(ctx):
             "darwin_arm64": "arm64-macos",
             "linux_arm64": "aarch64-linux",
         },
-        checksums = {
+        sha256s = {
             "darwin_arm64": "d1bb014775ca3002506712b81b4406d126ff6845e8b2f343bc2696a1a88b7117",
             "linux_arm64": "81d46b86b10876ab615eec67e09fcc5615115a7b189cfe3d466725ee36c46ac2",
         },
@@ -151,7 +153,6 @@ def _platform_names_and_target_resolve_test_impl(ctx):
     asserts.equals(env, "binaryen-version_129", mac.strip_prefix)
     asserts.equals(env, "bin/wasm-opt", mac.executable)
     asserts.equals(env, ["@platforms//os:macos", "@platforms//cpu:aarch64"], mac.exec_compatible_with)
-    asserts.equals(env, [], mac.target_compatible_with)
 
     arm = resolve_platform_spec(binaryen_spec, "linux_arm64", DEFAULT_PLATFORMS["linux_arm64"])
     asserts.equals(
@@ -160,35 +161,9 @@ def _platform_names_and_target_resolve_test_impl(ctx):
         arm.urls,
     )
 
-    ffmpeg_spec = _spec(
-        name = "rrdesktop_ffmpeg",
-        version = "N-126342-gf88b741dbf",
-        vars = {"release": "autobuild-2026-08-31-13-27"},
-        url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/{release}/ffmpeg-{version}-{platform}-gpl.zip",
-        strip_prefix = "ffmpeg-{version}-{platform}-gpl",
-        executable = "bin/ffmpeg{ext}",
-        platform_names = {"windows_amd64": "win64"},
-        resolve_for = "target",
-        checksums = {
-            "windows_amd64": "b4da332540eaebc6939181b59e267f163dd57407ef6596f7f3452845921d1d91",
-        },
-    )
-
-    win = resolve_platform_spec(ffmpeg_spec, "windows_amd64", DEFAULT_PLATFORMS["windows_amd64"])
-    asserts.equals(
-        env,
-        ["https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-08-31-13-27/ffmpeg-N-126342-gf88b741dbf-win64-gpl.zip"],
-        win.urls,
-    )
-    asserts.equals(env, "ffmpeg-N-126342-gf88b741dbf-win64-gpl", win.strip_prefix)
-    asserts.equals(env, "bin/ffmpeg.exe", win.executable)
-    asserts.equals(env, [], win.exec_compatible_with)
-    asserts.equals(env, ["@platforms//os:windows", "@platforms//cpu:x86_64"], win.target_compatible_with)
-    asserts.equals(env, ["@platforms//os:windows", "@platforms//cpu:x86_64"], win.platform_constraints)
-
     return unittest.end(env)
 
-platform_names_and_target_resolve_test = unittest.make(_platform_names_and_target_resolve_test_impl)
+platform_names_test = unittest.make(_platform_names_test_impl)
 
 def resolver_test_suite(name):
     unittest.suite(
@@ -196,5 +171,5 @@ def resolver_test_suite(name):
         raw_binary_test,
         archive_and_fallback_test,
         auto_archive_detection_test,
-        platform_names_and_target_resolve_test,
+        platform_names_test,
     )

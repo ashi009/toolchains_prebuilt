@@ -11,6 +11,7 @@ main() {
   local genrule_out=$3
   local custom_out=$4
   local factory_exec=$5
+  local custom_exec=$6
 
   local exec_got
   exec_got=$("${jq_exec}" -n -r '.ok = true | if .ok then "exec-ok" else "fail" end')
@@ -31,6 +32,10 @@ main() {
   local factory_got
   factory_got=$("${factory_exec}" -n -r '"factory-ok"')
   [[ "${factory_got}" == "factory-ok" ]]
+
+  local custom_exec_got
+  custom_exec_got=$("${custom_exec}" -n -r '"custom-exec-ok"')
+  [[ "${custom_exec_got}" == "custom-exec-ok" ]]
 }
 
 main "$@"

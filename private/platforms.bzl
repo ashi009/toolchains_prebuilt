@@ -92,27 +92,19 @@ def expand_template(template, values):
     return result
 
 def _is_archive_url(url):
-    clean = url.split("?")[0].split("#")[0].lower()
+    clean = url.partition("#")[0].partition("?")[0].lower()
     for ext in _ARCHIVE_EXTENSIONS:
         if clean.endswith(ext):
             return True
     return False
 
-def split_checksum(checksum):
-    """Returns `(sha256, integrity)` for either hex SHA-256 or SRI strings."""
-    if not checksum:
-        return ("", "")
-    if "-" in checksum:
-        return ("", checksum)
-    return (checksum, "")
-
 def resolve_platform_spec(spec, platform_name, platform_meta):
     """Derives download URL, archive metadata, and executable path for a platform.
 
     Args:
-        spec: Tool tag or struct with `name`, `version`, `url`, `urls`, `checksums`,
-            `archive_type`, `archive_types`, `strip_prefix`, `strip_prefixes`,
-            `executable`, `executables`, `platform_names`, `resolve_for`, `vars`,
+        spec: Tool tag or struct with `name`, `version`, `url`, `urls`, `sha256s`,
+            `integrities`, `archive_type`, `archive_types`, `strip_prefix`,
+            `strip_prefixes`, `executable`, `executables`, `platform_names`, `vars`,
             and `target_compatible_with`.
         platform_name: Key in the platform map (for example `linux_arm64`).
         platform_meta: Platform descriptor `struct(constraints = ..., vars = ...)`.
@@ -145,20 +137,14 @@ def resolve_platform_spec(spec, platform_name, platform_meta):
         raw_exec = "{name}{ext}"
     executable = expand_template(raw_exec, values)
 
-    checksum = spec.checksums.get(platform_name, "")
-    sha256, integrity = split_checksum(checksum)
-
-    platform_constraints = list(platform_meta.constraints)
-    resolve_for = getattr(spec, "resolve_for", "exec")
-    if resolve_for == "target":
-        exec_compatible_with = []
-        target_compatible_with = list(platform_constraints)
-        for constraint in spec.target_compatible_with:
-            if constraint not in target_compatible_with:
-                target_compatible_with.append(constraint)
-    else:
-        exec_compatible_with = list(platform_constraints)
-        target_compatible_with = list(spec.target_compatible_with)
+    sha256 = spec.sha256s.get(platform_name, "")
+    integrity = spec.integrities.get(platform_name, "")
+    if sha256 and integrity:
+        fail("prebuilt.toolchain(%s): set either sha256s[%r] or integrities[%r], not both" % (
+            spec.name,
+            platform_name,
+            platform_name,
+        ))
 
     return struct(
         urls = [url],
@@ -168,7 +154,6 @@ def resolve_platform_spec(spec, platform_name, platform_meta):
         archive_type = archive_type,
         strip_prefix = strip_prefix,
         executable = executable,
-        platform_constraints = platform_constraints,
-        exec_compatible_with = exec_compatible_with,
-        target_compatible_with = target_compatible_with,
+        exec_compatible_with = list(platform_meta.constraints),
+        target_compatible_with = list(spec.target_compatible_with),
     )

@@ -13,7 +13,7 @@ def _resolve_jq(tag, _plat, meta):
                 ext = ext,
             ),
         ],
-        checksum = tag.checksums[_plat],
+        sha256 = tag.sha256s[_plat],
         executable = "jq" + ext,
         exec_compatible_with = meta.constraints,
     )

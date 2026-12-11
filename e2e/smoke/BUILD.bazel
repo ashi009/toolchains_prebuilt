@@ -1,13 +1,5 @@
 load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 
-platform(
-    name = "windows_amd64",
-    constraint_values = [
-        "@platforms//os:windows",
-        "@platforms//cpu:x86_64",
-    ],
-)
-
 genrule(
     name = "jq_make_var_out",
     outs = ["jq_make_var.txt"],

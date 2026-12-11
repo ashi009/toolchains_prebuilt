@@ -1,7 +1,7 @@
 """Bzlmod module extension factory for prebuilt single-binary toolchains."""
 
 load("//private:hub.bzl", "prebuilt_hub_repo")
-load("//private:platforms.bzl", _DEFAULT_PLATFORMS = "DEFAULT_PLATFORMS", "resolve_platform_spec", "split_checksum")
+load("//private:platforms.bzl", _DEFAULT_PLATFORMS = "DEFAULT_PLATFORMS", "resolve_platform_spec")
 load("//private:repo.bzl", "prebuilt_binary_repo")
 
 DEFAULT_PLATFORMS = _DEFAULT_PLATFORMS
@@ -10,13 +10,13 @@ _TOOLCHAIN_TAG = tag_class(
     attrs = {
         "archive_type": attr.string(default = ""),
         "archive_types": attr.string_dict(default = {}),
-        "checksums": attr.string_dict(default = {}),
         "executable": attr.string(default = ""),
         "executables": attr.string_dict(default = {}),
         "hub": attr.string(default = ""),
+        "integrities": attr.string_dict(default = {}),
         "name": attr.string(mandatory = True),
         "platform_names": attr.string_dict(default = {}),
-        "resolve_for": attr.string(default = "exec", values = ["exec", "target"]),
+        "sha256s": attr.string_dict(default = {}),
         "strip_prefix": attr.string(default = ""),
         "strip_prefixes": attr.string_dict(default = {}),
         "target_compatible_with": attr.string_list(default = []),
@@ -43,14 +43,26 @@ def _default_var_name(tag):
     return _sanitize_var_name(tag.name)
 
 def _resolve_entries(tag, platforms, resolve):
-    if tag.checksums:
-        selected = sorted(tag.checksums.keys())
+    checksum_plats = {}
+    for plat in tag.sha256s:
+        if plat in tag.integrities:
+            fail("prebuilt.toolchain(%s): set either sha256s[%r] or integrities[%r], not both" % (
+                tag.name,
+                plat,
+                plat,
+            ))
+        checksum_plats[plat] = True
+    for plat in tag.integrities:
+        checksum_plats[plat] = True
+
+    if checksum_plats:
+        selected = sorted(checksum_plats.keys())
     elif tag.urls:
         selected = sorted(tag.urls.keys())
     elif resolve != None:
         selected = sorted(platforms.keys())
     else:
-        fail("prebuilt.toolchain(%s): set checksums or urls" % tag.name)
+        fail("prebuilt.toolchain(%s): set sha256s, integrities, or urls" % tag.name)
 
     resolved = []
     for plat in selected:
@@ -79,8 +91,7 @@ def make_toolchain_extension(
         hub_name = "prebuilt_toolchains",
         toolchain_type = None,
         toolchain_bzl = None,
-        toolchain_rule = "",
-        render_toolchain = None):
+        toolchain_rule = ""):
     """Creates a Bzlmod `module_extension` that provisions lazy prebuilt toolchains.
 
     Args:
@@ -91,8 +102,6 @@ def make_toolchain_extension(
         toolchain_type: Optional default `toolchain_type` label when tools omit one.
         toolchain_bzl: Optional default `.bzl` label providing `toolchain_rule`.
         toolchain_rule: Optional default rule name imported from `toolchain_bzl`.
-        render_toolchain: Optional callback `(tag, platform_name, entry) -> str`
-            emitting a custom Starlark `toolchain` target in the generated repo.
 
     Returns:
         A `module_extension` object with a `toolchain` tag class.
@@ -130,10 +139,11 @@ def make_toolchain_extension(
                     repo_name = "%s.%s.%s" % (target_hub, tag.name, plat)
                     sha256 = getattr(entry, "sha256", "")
                     integrity = getattr(entry, "integrity", "")
-                    if not sha256 and not integrity and hasattr(entry, "checksum"):
-                        sha256, integrity = split_checksum(entry.checksum)
-
-                    snippet = render_toolchain(tag, plat, entry) if render_toolchain != None else ""
+                    if sha256 and integrity:
+                        fail("prebuilt.toolchain(%s): set either sha256 or integrity for %r, not both" % (
+                            tag.name,
+                            plat,
+                        ))
 
                     prebuilt_binary_repo(
                         name = repo_name,
@@ -146,25 +156,18 @@ def make_toolchain_extension(
                         executable = entry.executable,
                         toolchain_bzl = tc_bzl,
                         toolchain_rule = tc_rule,
-                        toolchain_snippet = snippet,
                         var_name = var_name,
                     )
 
                     platform_specs.append({
                         "platform": plat,
                         "repo": repo_name,
-                        "platform_constraints": list(getattr(
-                            entry,
-                            "platform_constraints",
-                            entry.exec_compatible_with or getattr(entry, "target_compatible_with", []),
-                        )),
                         "exec_compatible_with": list(entry.exec_compatible_with),
                         "target_compatible_with": list(getattr(entry, "target_compatible_with", [])),
                     })
 
                 hubs[target_hub].append({
                     "name": tag.name,
-                    "resolve_for": tag.resolve_for,
                     "toolchain_type": tc_type,
                     "platforms": platform_specs,
                 })
