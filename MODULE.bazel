@@ -1,0 +1,76 @@
+module(
+    name = "toolchains_prebuilt",
+    version = "0.1.0",
+)
+
+bazel_dep(name = "platforms", version = "1.1.0")
+
+bazel_dep(name = "bazel_skylib", version = "1.8.2", dev_dependency = True)
+bazel_dep(name = "rules_shell", version = "0.4.1", dev_dependency = True)
+
+prebuilt = use_extension("//:extensions.bzl", "prebuilt", dev_dependency = True)
+
+prebuilt.toolchain(
+    name = "jq",
+    sha256s = {
+        "darwin_amd64": "4155822bbf5ea90f5c79cf254665975eb4274d426d0709770c21774de5407443",
+        "darwin_arm64": "0bbe619e663e0de2c550be2fe0d240d076799d6f8a652b70fa04aea8a8362e8a",
+        "linux_amd64": "5942c9b0934e510ee61eb3e30273f1b3fe2590df93933a93d7c58b81d19c8ff5",
+        "linux_arm64": "4dd2d8a0661df0b22f1bb9a1f9830f06b6f3b8f7d91211a1ef5d7c4f06a8b4a5",
+        "windows_amd64": "7451fbbf37feffb9bf262bd97c54f0da558c63f0748e64152dd87b0a07b6d6ab",
+    },
+    url = "https://github.com/jqlang/jq/releases/download/jq-{version}/jq-{os}-{goarch}{ext}",
+    version = "1.7.1",
+)
+
+prebuilt.toolchain(
+    name = "apk",
+    archive_type = "tar.gz",
+    executable = "sbin/apk.static",
+    sha256s = {
+        "linux_amd64": "2f09bd13af3e6c215ec26c4520b38c33013a5700a0e99a6d6625f9a1a3722a8e",
+        "linux_arm64": "143368f68426465c03827b0a8bda7c27af428d7815ddc4758c6345217f51a093",
+    },
+    url = "https://dl-cdn.alpinelinux.org/alpine/v3.23/main/{arch}/apk-tools-static-{version}.apk",
+    version = "3.0.11-r0",
+)
+
+prebuilt.toolchain(
+    name = "jq_custom",
+    sha256s = {
+        "darwin_amd64": "4155822bbf5ea90f5c79cf254665975eb4274d426d0709770c21774de5407443",
+        "darwin_arm64": "0bbe619e663e0de2c550be2fe0d240d076799d6f8a652b70fa04aea8a8362e8a",
+        "linux_amd64": "5942c9b0934e510ee61eb3e30273f1b3fe2590df93933a93d7c58b81d19c8ff5",
+        "linux_arm64": "4dd2d8a0661df0b22f1bb9a1f9830f06b6f3b8f7d91211a1ef5d7c4f06a8b4a5",
+        "windows_amd64": "7451fbbf37feffb9bf262bd97c54f0da558c63f0748e64152dd87b0a07b6d6ab",
+    },
+    toolchain_bzl = "//tests:custom_toolchain.bzl",
+    toolchain_rule = "custom_jq_toolchain",
+    toolchain_type = "//tests:custom_jq_toolchain_type",
+    url = "https://github.com/jqlang/jq/releases/download/jq-{version}/jq-{os}-{goarch}{ext}",
+    version = "1.7.1",
+)
+
+use_repo(prebuilt, "prebuilt_toolchains")
+
+factory_jq = use_extension("//tests:factory_ext.bzl", "factory_jq", dev_dependency = True)
+
+factory_jq.toolchain(
+    name = "jq",
+    sha256s = {
+        "darwin_amd64": "4155822bbf5ea90f5c79cf254665975eb4274d426d0709770c21774de5407443",
+        "darwin_arm64": "0bbe619e663e0de2c550be2fe0d240d076799d6f8a652b70fa04aea8a8362e8a",
+        "linux_amd64": "5942c9b0934e510ee61eb3e30273f1b3fe2590df93933a93d7c58b81d19c8ff5",
+        "linux_arm64": "4dd2d8a0661df0b22f1bb9a1f9830f06b6f3b8f7d91211a1ef5d7c4f06a8b4a5",
+        "windows_amd64": "7451fbbf37feffb9bf262bd97c54f0da558c63f0748e64152dd87b0a07b6d6ab",
+    },
+    version = "1.7.1",
+)
+
+use_repo(factory_jq, "factory_toolchains")
+
+register_toolchains(
+    "@prebuilt_toolchains//...",
+    "@factory_toolchains//...",
+    dev_dependency = True,
+)

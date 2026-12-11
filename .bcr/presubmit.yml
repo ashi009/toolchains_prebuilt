@@ -1,0 +1,19 @@
+bcr_test_module:
+  module_path: e2e/smoke
+  matrix:
+    platform:
+      - debian11
+      - ubuntu2204
+      - macos
+      - windows
+    bazel:
+      - 9.x
+      - 8.x
+      - 7.x
+  tasks:
+    run_tests:
+      name: Run smoke test module
+      platform: ${{ platform }}
+      bazel: ${{ bazel }}
+      test_targets:
+        - "//..."

@@ -1,0 +1,30 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package release archive and publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          version="${tag#v}"
+          module_version=$(sed -nE 's/^[[:space:]]*version = "([^"]+)",$/\1/p' MODULE.bazel | head -n1)
+          if [[ "${module_version}" != "${version}" ]]; then
+            echo "Tag ${tag} does not match MODULE.bazel version ${module_version}" >&2
+            exit 1
+          fi
+          asset="toolchains_prebuilt-${version}.tar.gz"
+          git archive --format=tar.gz --prefix="toolchains_prebuilt-${version}/" -o "${asset}" HEAD
+          gh release create "${tag}" "${asset}" --title "${tag}" --generate-notes
