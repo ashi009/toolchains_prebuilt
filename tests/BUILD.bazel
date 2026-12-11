@@ -1,0 +1,62 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//tests:custom_toolchain.bzl", "custom_jq_check")
+load("//tests:resolver_test.bzl", "resolver_test_suite")
+
+toolchain_type(
+    name = "custom_jq_toolchain_type",
+    visibility = ["//visibility:public"],
+)
+
+platform(
+    name = "linux_arm64",
+    constraint_values = [
+        "@platforms//os:linux",
+        "@platforms//cpu:aarch64",
+    ],
+)
+
+platform(
+    name = "linux_amd64",
+    constraint_values = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+)
+
+platform(
+    name = "windows_amd64",
+    constraint_values = [
+        "@platforms//os:windows",
+        "@platforms//cpu:x86_64",
+    ],
+)
+
+resolver_test_suite(name = "resolver_tests")
+
+genrule(
+    name = "jq_genrule",
+    outs = ["jq_genrule.txt"],
+    cmd = "$(JQ) -n '21 * 2' > $@",
+    toolchains = ["@prebuilt_toolchains//jq:toolchain_type"],
+)
+
+custom_jq_check(name = "custom_jq_out")
+
+sh_test(
+    name = "verify_test",
+    srcs = ["verify_test.sh"],
+    args = [
+        "$(location @prebuilt_toolchains//jq:exec)",
+        "$(location @prebuilt_toolchains//jq:target)",
+        "$(location :jq_genrule)",
+        "$(location :custom_jq_out)",
+        "$(location @factory_toolchains//jq:exec)",
+    ],
+    data = [
+        ":custom_jq_out",
+        ":jq_genrule",
+        "@factory_toolchains//jq:exec",
+        "@prebuilt_toolchains//jq:exec",
+        "@prebuilt_toolchains//jq:target",
+    ],
+)

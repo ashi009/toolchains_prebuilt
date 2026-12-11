@@ -1,0 +1,48 @@
+load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
+
+platform(
+    name = "windows_amd64",
+    constraint_values = [
+        "@platforms//os:windows",
+        "@platforms//cpu:x86_64",
+    ],
+)
+
+genrule(
+    name = "jq_make_var_out",
+    outs = ["jq_make_var.txt"],
+    cmd = "$(JQ) -n -j '21 * 2' > $@",
+    toolchains = ["@prebuilt_toolchains//jq:toolchain_type"],
+)
+
+genrule(
+    name = "jq_exec_out",
+    outs = ["jq_exec.txt"],
+    cmd = "$(execpath @prebuilt_toolchains//jq:exec) -n -j '21 * 2' > $@",
+    tools = ["@prebuilt_toolchains//jq:exec"],
+)
+
+genrule(
+    name = "jq_target_out",
+    outs = ["jq_target.txt"],
+    cmd = "$(execpath @prebuilt_toolchains//jq:target) -n -j '21 * 2' > $@",
+    tools = ["@prebuilt_toolchains//jq:target"],
+)
+
+diff_test(
+    name = "jq_make_var_test",
+    file1 = ":jq_make_var_out",
+    file2 = "expected_42.txt",
+)
+
+diff_test(
+    name = "jq_exec_test",
+    file1 = ":jq_exec_out",
+    file2 = "expected_42.txt",
+)
+
+diff_test(
+    name = "jq_target_test",
+    file1 = ":jq_target_out",
+    file2 = "expected_42.txt",
+)
