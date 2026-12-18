@@ -19,7 +19,7 @@ _TOOLCHAIN_TAG = tag_class(
         "sha256s": attr.string_dict(default = {}),
         "strip_prefix": attr.string(default = ""),
         "strip_prefixes": attr.string_dict(default = {}),
-        "target_compatible_with": attr.string_list(default = []),
+        "target_compatible_with": attr.label_list(default = []),
         "toolchain_bzl": attr.label(),
         "toolchain_rule": attr.string(default = ""),
         "toolchain_type": attr.label(),
@@ -42,7 +42,46 @@ def _default_var_name(tag):
         return tag.var_name
     return _sanitize_var_name(tag.name)
 
+def _is_ascii_alnum(ch):
+    return ("a" <= ch and ch <= "z") or ("A" <= ch and ch <= "Z") or ("0" <= ch and ch <= "9")
+
+def _validate_tool_name(name, platforms):
+    if not name:
+        fail("prebuilt.toolchain: name must be non-empty")
+    chars = name.elems()
+    if not _is_ascii_alnum(chars[0]):
+        fail("prebuilt.toolchain(%s): name must start with an ASCII letter or digit" % name)
+    for ch in chars:
+        if not (_is_ascii_alnum(ch) or ch in (".", "_", "-")):
+            fail("prebuilt.toolchain(%s): name may only contain [a-zA-Z0-9._-]" % name)
+
+    reserved = {
+        "toolchain_type": True,
+    }
+    for plat in platforms:
+        reserved["is_" + plat] = True
+        reserved[plat + "_toolchain"] = True
+    if name in reserved:
+        fail("prebuilt.toolchain(%s): name collides with generated hub target %r" % (name, name))
+
 def _resolve_entries(tag, platforms, resolve):
+    known_platforms = ", ".join(sorted(platforms.keys()))
+    for attr_name, mapping in (
+        ("urls", tag.urls),
+        ("executables", tag.executables),
+        ("archive_types", tag.archive_types),
+        ("strip_prefixes", tag.strip_prefixes),
+        ("platform_names", tag.platform_names),
+    ):
+        for plat in mapping:
+            if plat not in platforms:
+                fail("prebuilt.toolchain(%s): unknown platform %r in %s (known: %s)" % (
+                    tag.name,
+                    plat,
+                    attr_name,
+                    known_platforms,
+                ))
+
     checksum_plats = {}
     for plat in tag.sha256s:
         if plat in tag.integrities:
@@ -56,6 +95,12 @@ def _resolve_entries(tag, platforms, resolve):
         checksum_plats[plat] = True
 
     if checksum_plats:
+        for plat in tag.urls:
+            if plat not in checksum_plats:
+                fail("prebuilt.toolchain(%s): urls[%r] has no matching entry in sha256s or integrities" % (
+                    tag.name,
+                    plat,
+                ))
         selected = sorted(checksum_plats.keys())
     elif tag.urls:
         selected = sorted(tag.urls.keys())
@@ -70,7 +115,7 @@ def _resolve_entries(tag, platforms, resolve):
             fail("prebuilt.toolchain(%s): unknown platform %r (known: %s)" % (
                 tag.name,
                 plat,
-                ", ".join(sorted(platforms.keys())),
+                known_platforms,
             ))
         meta = platforms[plat]
         if resolve != None:
@@ -106,6 +151,16 @@ def make_toolchain_extension(
     Returns:
         A `module_extension` object with a `toolchain` tag class.
     """
+    for arg_name, label_val in (
+        ("toolchain_type", toolchain_type),
+        ("toolchain_bzl", toolchain_bzl),
+    ):
+        if label_val != None and type(label_val) != "Label":
+            fail("make_toolchain_extension: %s must be a Label (for example, Label(%r))" % (
+                arg_name,
+                str(label_val),
+            ))
+
     default_type_str = str(toolchain_type) if toolchain_type else ""
     default_bzl_str = str(toolchain_bzl) if toolchain_bzl else ""
 
@@ -115,6 +170,7 @@ def make_toolchain_extension(
 
         for mod in module_ctx.modules:
             for tag in mod.tags.toolchain:
+                _validate_tool_name(tag.name, platforms)
                 target_hub = tag.hub or hub_name
                 if target_hub not in hubs:
                     hubs[target_hub] = []
@@ -162,8 +218,8 @@ def make_toolchain_extension(
                     platform_specs.append({
                         "platform": plat,
                         "repo": repo_name,
-                        "exec_compatible_with": list(entry.exec_compatible_with),
-                        "target_compatible_with": list(getattr(entry, "target_compatible_with", [])),
+                        "exec_compatible_with": [str(c) for c in entry.exec_compatible_with],
+                        "target_compatible_with": [str(c) for c in getattr(entry, "target_compatible_with", [])],
                     })
 
                 hubs[target_hub].append({

@@ -1,6 +1,6 @@
 """Unit tests for URL/archive/checksum template resolution."""
 
-load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
+load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts", "unittest")
 load("//private:platforms.bzl", "DEFAULT_PLATFORMS", "resolve_platform_spec")
 
 def _spec(**overrides):
@@ -165,6 +165,58 @@ def _platform_names_test_impl(ctx):
 
 platform_names_test = unittest.make(_platform_names_test_impl)
 
+def _target_compatible_labels_test_impl(ctx):
+    env = unittest.begin(ctx)
+
+    spec = _spec(
+        name = "demo",
+        version = "1.0.0",
+        url = "https://example.com/demo-{os}-{arch}",
+        sha256s = {"linux_amd64": "deadbeef"},
+        target_compatible_with = [Label("//tests:custom_target_constraint")],
+    )
+
+    lin = resolve_platform_spec(spec, "linux_amd64", DEFAULT_PLATFORMS["linux_amd64"])
+    asserts.equals(
+        env,
+        [str(Label("//tests:custom_target_constraint"))],
+        lin.target_compatible_with,
+    )
+    asserts.equals(
+        env,
+        ["@platforms//os:linux", "@platforms//cpu:x86_64"],
+        lin.exec_compatible_with,
+    )
+
+    return unittest.end(env)
+
+target_compatible_labels_test = unittest.make(_target_compatible_labels_test_impl)
+
+def _prebuilt_toolchain_files_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    target = analysistest.target_under_test(env)
+
+    file_basenames = sorted([f.basename for f in target[DefaultInfo].files.to_list()])
+    asserts.equals(env, ["custom_toolchain.bzl", "verify_test.sh"], file_basenames)
+
+    runfile_basenames = sorted([f.basename for f in target[DefaultInfo].default_runfiles.files.to_list()])
+    asserts.equals(env, ["custom_toolchain.bzl", "verify_test.sh"], runfile_basenames)
+
+    return analysistest.end(env)
+
+prebuilt_toolchain_files_test = analysistest.make(_prebuilt_toolchain_files_test_impl)
+
+def _prebuilt_binary_exe_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    target = analysistest.target_under_test(env)
+
+    asserts.equals(env, "dummy.exe", target[DefaultInfo].files_to_run.executable.basename)
+    asserts.equals(env, 1, len(target[DefaultInfo].files.to_list()))
+
+    return analysistest.end(env)
+
+prebuilt_binary_exe_test = analysistest.make(_prebuilt_binary_exe_test_impl)
+
 def resolver_test_suite(name):
     unittest.suite(
         name,
@@ -172,4 +224,5 @@ def resolver_test_suite(name):
         archive_and_fallback_test,
         auto_archive_detection_test,
         platform_names_test,
+        target_compatible_labels_test,
     )

@@ -154,6 +154,6 @@ def resolve_platform_spec(spec, platform_name, platform_meta):
         archive_type = archive_type,
         strip_prefix = strip_prefix,
         executable = executable,
-        exec_compatible_with = list(platform_meta.constraints),
-        target_compatible_with = list(spec.target_compatible_with),
+        exec_compatible_with = [str(c) for c in platform_meta.constraints],
+        target_compatible_with = [str(c) for c in spec.target_compatible_with],
     )

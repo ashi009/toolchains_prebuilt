@@ -1,6 +1,6 @@
 # toolchains_prebuilt
 
-Minimal, zero-dependency Bazel Bzlmod framework for turning prebuilt single binaries (or archives) into lazy, platform-resolved toolchains.
+Minimal Bazel 8+ Bzlmod framework (relying only on `@platforms`) for turning prebuilt single binaries or archives into lazy, platform-resolved toolchains.
 
 ## Why `toolchains_prebuilt`?
 
@@ -31,12 +31,58 @@ use_repo(prebuilt, "prebuilt_toolchains")
 register_toolchains("@prebuilt_toolchains//...")
 ```
 
-In `BUILD.bazel` / `.bzl`:
+## Consuming Tools
 
-- Toolchains contract: `@prebuilt_toolchains//<name>:toolchain_type` (`ctx.toolchains[...].executable` / `.prebuilt`)
-- Host / `exec` binary (`bazel run`, `tools`, `data`): `@prebuilt_toolchains//<name>:exec` (alias `@prebuilt_toolchains//<name>`, backed by `:resolved_toolchain`)
-- Target-platform binary (`select()` alias): `@prebuilt_toolchains//<name>:target`
-- Genrule make variable: `$(<VAR_NAME>)` (defaults to uppercase `<NAME>`, e.g. `$(APK)`, `$(JQ)`)
+Every declared tool exposes two public targets in `@prebuilt_toolchains//<name>`:
+
+| Target | Resolution mechanism | When to use |
+| --- | --- | --- |
+| `@prebuilt_toolchains//<name>:toolchain_type` | Bazel toolchain resolution (`exec_compatible_with`, honors `register_toolchains()` overrides) | Starlark rules (`ctx.toolchains[...].executable` / `.files`) and Bazel 8+ `genrule` Make variables (`$(<VAR_NAME>)`) |
+| `@prebuilt_toolchains//<name>` | `select()`-backed `prebuilt_binary` (`executable = True`) on `@platforms//os` + `@platforms//cpu` | `genrule(tools = [...])`, `run_binary(tool = ...)`, `bazel run`, `data = [...]`, and cross-platform packaging (`pkg_tar`, `oci_image`) |
+
+```starlark
+# 1. Recommended for genrule Make variables (follows toolchain registration & exec platform)
+genrule(
+    name = "inspect",
+    outs = ["out.txt"],
+    cmd = "$(JQ) -n '42' > $@",
+    toolchains = ["@prebuilt_toolchains//jq:toolchain_type"],
+)
+
+# 2. Works in genrule tools = [...], run_binary(tool = ...), sh_test(data = ...), and bazel run
+genrule(
+    name = "inspect_tools",
+    outs = ["out_tools.txt"],
+    cmd = "$(execpath @prebuilt_toolchains//jq) -n '42' > $@",
+    tools = ["@prebuilt_toolchains//jq"],
+)
+
+# 3. Direct executable rule consumers (e.g. @bazel_skylib//rules:run_binary.bzl)
+run_binary(
+    name = "run_tool",
+    outs = ["result.txt"],
+    args = ["$(location result.txt)"],
+    tool = "@prebuilt_toolchains//my_tool",
+)
+```
+
+Or run directly on the host:
+
+```bash
+bazel run @prebuilt_toolchains//jq -- --version
+```
+
+### Why two targets (and no `:resolved_toolchain`)?
+
+In Bazel, `cfg = "exec"` attributes (`genrule.tools`, `run_binary.tool`, etc.) transition the dependency's **target platform** to match the consuming action's **execution platform**. A `:resolved_toolchain` proxy rule that resolves an `exec_compatible_with` toolchain ignores its own target platform and falls back to the workspace's default execution platform—selecting the wrong binary in mixed execution builds (such as Linux RBE + local macOS) and breaking cross-platform packaging (see [bazelbuild/bazel#19645](https://github.com/bazelbuild/bazel/issues/19645)).
+
+Splitting the two contracts avoids that trap without registering duplicate toolchains:
+
+- `:toolchain_type` constrains `exec_compatible_with` only, so cross-compilation works cleanly and downstream `register_toolchains()` overrides apply.
+- `@prebuilt_toolchains//<name>` follows its own target platform via `select()`, so it matches the executor under `cfg = "exec"` (including mixed execution platforms) and follows `--platforms` under `cfg = "target"` (`bazel run`, `data`, packaging). Note that downstream `register_toolchains()` overrides apply only to `:toolchain_type` consumers, not `@prebuilt_toolchains//<name>`.
+- Multi-file archives stage sibling files via runfiles so `$(dirname "$0")` relative lookups continue to work inside sandboxes/RBE, and Windows `.exe` extensions are preserved.
+
+For non-root / library modules, pass `isolated = True` to `use_extension(...)` or set a distinct `hub = "..."` attribute so tool names do not collide across modules sharing the default `prebuilt_toolchains` hub.
 
 ## Template Variables
 
@@ -53,7 +99,7 @@ Any platform can override derived defaults individually via `urls`, `executables
 
 Use `make_toolchain_extension(...)` in your own `.bzl` to pass a custom Starlark `resolve(tag, platform_name, platform_meta)` function or custom `toolchain_rule` / `toolchain_type`.
 
-Custom `toolchain_rule` targets are instantiated with `(name = "toolchain", executable = <file>, files = [":files"])`. If you want `:resolved_toolchain` / `:exec` to forward your custom toolchain, attach `prebuilt = PrebuiltInfo(...)` (from `@toolchains_prebuilt//:toolchain.bzl`) to your `ToolchainInfo`. Callers with non-standard rule signatures can wrap them in a small Starlark macro.
+Custom `toolchain_rule` targets are instantiated with `(name = "_prebuilt_toolchain", executable = <file>, files = [":_prebuilt_files"])`. Callers with non-standard rule signatures can wrap them in a small Starlark macro.
 
 ## License
 

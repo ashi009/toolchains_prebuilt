@@ -14,7 +14,12 @@ jobs:
         os:
           - ubuntu-latest
           - macos-latest
+        bazel:
+          - "8.4.2"
+          - "9.x"
     runs-on: ${{ matrix.os }}
+    env:
+      USE_BAZEL_VERSION: ${{ matrix.bazel }}
     steps:
       - uses: actions/checkout@v4
       - name: Run root tests
@@ -28,9 +33,12 @@ jobs:
           - ubuntu-latest
           - macos-latest
           - windows-latest
+        bazel:
+          - "8.4.2"
+          - "9.x"
     runs-on: ${{ matrix.os }}
     env:
-      USE_BAZEL_VERSION: "8.4.2"
+      USE_BAZEL_VERSION: ${{ matrix.bazel }}
     steps:
       - uses: actions/checkout@v4
       - name: Run smoke test module

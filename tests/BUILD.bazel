@@ -1,6 +1,17 @@
+load("@bazel_skylib//rules:run_binary.bzl", "run_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//:toolchain.bzl", "prebuilt_toolchain")
+load("//private:binary.bzl", "prebuilt_binary")
 load("//tests:custom_toolchain.bzl", "custom_jq_check")
-load("//tests:resolver_test.bzl", "resolver_test_suite")
+load("//tests:resolver_test.bzl", "prebuilt_binary_exe_test", "prebuilt_toolchain_files_test", "resolver_test_suite")
+
+constraint_setting(name = "custom_target_setting")
+
+constraint_value(
+    name = "custom_target_constraint",
+    constraint_setting = ":custom_target_setting",
+    visibility = ["//visibility:public"],
+)
 
 toolchain_type(
     name = "custom_jq_toolchain_type",
@@ -25,11 +36,68 @@ platform(
 
 resolver_test_suite(name = "resolver_tests")
 
+prebuilt_toolchain(
+    name = "sample_prebuilt_toolchain",
+    executable = "verify_test.sh",
+    files = ["custom_toolchain.bzl"],
+)
+
+prebuilt_toolchain_files_test(
+    name = "prebuilt_toolchain_files_test",
+    target_under_test = ":sample_prebuilt_toolchain",
+)
+
+genrule(
+    name = "dummy_exe_genrule",
+    outs = ["dummy.exe"],
+    cmd = "printf '' > $@",
+)
+
+prebuilt_binary(
+    name = "dummy_exe_bin",
+    executable = ":dummy_exe_genrule",
+)
+
+prebuilt_binary_exe_test(
+    name = "prebuilt_binary_exe_test",
+    target_under_test = ":dummy_exe_bin",
+)
+
+prebuilt_binary(
+    name = "archive_fixture_bin",
+    executable = "archive_fixture/bin/hello.sh",
+    files = [
+        "archive_fixture/bin/hello.sh",
+        "archive_fixture/bin/message.txt",
+    ],
+)
+
+genrule(
+    name = "archive_fixture_genrule",
+    outs = ["archive_fixture.txt"],
+    cmd = "$(execpath :archive_fixture_bin) > $@",
+    tools = [":archive_fixture_bin"],
+)
+
+run_binary(
+    name = "archive_fixture_run_binary",
+    outs = ["archive_run_binary.txt"],
+    args = ["$(location archive_run_binary.txt)"],
+    tool = ":archive_fixture_bin",
+)
+
 genrule(
     name = "jq_genrule",
     outs = ["jq_genrule.txt"],
     cmd = "$(JQ) -n '21 * 2' > $@",
     toolchains = ["@prebuilt_toolchains//jq:toolchain_type"],
+)
+
+genrule(
+    name = "jq_tools_genrule",
+    outs = ["jq_tools_genrule.txt"],
+    cmd = "$(execpath @prebuilt_toolchains//jq) -n '21 * 2' > $@",
+    tools = ["@prebuilt_toolchains//jq"],
 )
 
 custom_jq_check(name = "custom_jq_out")
@@ -38,19 +106,25 @@ sh_test(
     name = "verify_test",
     srcs = ["verify_test.sh"],
     args = [
-        "$(location @prebuilt_toolchains//jq:exec)",
-        "$(location @prebuilt_toolchains//jq:target)",
+        "$(location @prebuilt_toolchains//jq)",
         "$(location :jq_genrule)",
+        "$(location :jq_tools_genrule)",
         "$(location :custom_jq_out)",
-        "$(location @factory_toolchains//jq:exec)",
-        "$(location @prebuilt_toolchains//jq_custom:exec)",
+        "$(location @factory_toolchains//jq)",
+        "$(location @prebuilt_toolchains//jq_custom)",
+        "$(location :archive_fixture_bin)",
+        "$(location :archive_fixture_genrule)",
+        "$(location :archive_fixture_run_binary)",
     ],
     data = [
+        ":archive_fixture_bin",
+        ":archive_fixture_genrule",
+        ":archive_fixture_run_binary",
         ":custom_jq_out",
         ":jq_genrule",
-        "@factory_toolchains//jq:exec",
-        "@prebuilt_toolchains//jq:exec",
-        "@prebuilt_toolchains//jq:target",
-        "@prebuilt_toolchains//jq_custom:exec",
+        ":jq_tools_genrule",
+        "@factory_toolchains//jq",
+        "@prebuilt_toolchains//jq",
+        "@prebuilt_toolchains//jq_custom",
     ],
 )
