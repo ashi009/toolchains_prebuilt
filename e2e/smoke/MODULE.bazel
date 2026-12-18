@@ -11,16 +11,22 @@ bazel_dep(name = "bazel_skylib", version = "1.8.2")
 prebuilt = use_extension("@toolchains_prebuilt//:extensions.bzl", "prebuilt")
 
 prebuilt.toolchain(
-    name = "jq",
+    name = "wasm_opt",
+    executable = "bin/wasm-opt{ext}",
     sha256s = {
-        "darwin_amd64": "4155822bbf5ea90f5c79cf254665975eb4274d426d0709770c21774de5407443",
-        "darwin_arm64": "0bbe619e663e0de2c550be2fe0d240d076799d6f8a652b70fa04aea8a8362e8a",
-        "linux_amd64": "5942c9b0934e510ee61eb3e30273f1b3fe2590df93933a93d7c58b81d19c8ff5",
-        "linux_arm64": "4dd2d8a0661df0b22f1bb9a1f9830f06b6f3b8f7d91211a1ef5d7c4f06a8b4a5",
-        "windows_amd64": "7451fbbf37feffb9bf262bd97c54f0da558c63f0748e64152dd87b0a07b6d6ab",
+        "darwin_amd64": "cc38897d3d93c968f24819fae210e04afd0146d0e2467e307207ea7e798a59b9",
+        "darwin_arm64": "d1bb014775ca3002506712b81b4406d126ff6845e8b2f343bc2696a1a88b7117",
+        "linux_amd64": "50b9fa62b9abea752da92ec57e0c555fee578760cd237c40107957715d2976ba",
+        "linux_arm64": "81d46b86b10876ab615eec67e09fcc5615115a7b189cfe3d466725ee36c46ac2",
+        "windows_amd64": "1405d2f51377859ccf5fcd2c59c0a8c5756373e691ca0eeb5219f646b743e3aa",
+        "windows_arm64": "40db97baf6aa7c0d9d105a745572a7a92ed345358b86ecf59f5410e9b2a856e",
     },
-    url = "https://github.com/jqlang/jq/releases/download/jq-{version}/jq-{os}-{goarch}{ext}",
-    version = "1.7.1",
+    strip_prefix = "binaryen-version_{version}",
+    url = "https://github.com/WebAssembly/binaryen/releases/download/version_{version}/binaryen-version_{version}-{cpu}-{os}.tar.gz",
+    urls = {
+        "linux_arm64": "https://github.com/WebAssembly/binaryen/releases/download/version_{version}/binaryen-version_{version}-aarch64-linux.tar.gz",
+    },
+    version = "129",
 )
 
 use_repo(prebuilt, "prebuilt_toolchains")

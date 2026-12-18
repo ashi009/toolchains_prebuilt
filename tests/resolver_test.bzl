@@ -45,7 +45,7 @@ def _raw_binary_test_impl(ctx):
     asserts.equals(env, "", mac.integrity)
     asserts.false(env, mac.is_archive)
     asserts.equals(env, "jq", mac.executable)
-    asserts.equals(env, ["@platforms//os:macos", "@platforms//cpu:aarch64"], mac.exec_compatible_with)
+    asserts.equals(env, [str(Label("@platforms//os:macos")), str(Label("@platforms//cpu:aarch64"))], mac.exec_compatible_with)
 
     win = resolve_platform_spec(spec, "windows_amd64", DEFAULT_PLATFORMS["windows_amd64"])
     asserts.equals(env, ["https://example.com/jq-1.7.1/jq-windows-amd64.exe"], win.urls)
@@ -109,7 +109,7 @@ def _auto_archive_detection_test_impl(ctx):
     spec = _spec(
         name = "demo",
         version = "2.0.0",
-        url = "https://example.com/demo-{os}-{arch}.tar.gz?download=1#frag",
+        url = "https://example.com/demo-{os}-{arch}.TAR.GZ?download=1#frag",
         executable = "bin/demo{ext}",
         sha256s = {"linux_amd64": "deadbeef"},
         target_compatible_with = ["@platforms//os:linux"],
@@ -117,7 +117,7 @@ def _auto_archive_detection_test_impl(ctx):
 
     lin = resolve_platform_spec(spec, "linux_amd64", DEFAULT_PLATFORMS["linux_amd64"])
     asserts.true(env, lin.is_archive)
-    asserts.equals(env, "", lin.archive_type)
+    asserts.equals(env, "tar.gz", lin.archive_type)
     asserts.equals(env, "bin/demo", lin.executable)
     asserts.equals(env, ["@platforms//os:linux"], lin.target_compatible_with)
 
@@ -152,7 +152,7 @@ def _platform_names_test_impl(ctx):
     )
     asserts.equals(env, "binaryen-version_129", mac.strip_prefix)
     asserts.equals(env, "bin/wasm-opt", mac.executable)
-    asserts.equals(env, ["@platforms//os:macos", "@platforms//cpu:aarch64"], mac.exec_compatible_with)
+    asserts.equals(env, [str(Label("@platforms//os:macos")), str(Label("@platforms//cpu:aarch64"))], mac.exec_compatible_with)
 
     arm = resolve_platform_spec(binaryen_spec, "linux_arm64", DEFAULT_PLATFORMS["linux_arm64"])
     asserts.equals(
@@ -184,7 +184,7 @@ def _target_compatible_labels_test_impl(ctx):
     )
     asserts.equals(
         env,
-        ["@platforms//os:linux", "@platforms//cpu:x86_64"],
+        [str(Label("@platforms//os:linux")), str(Label("@platforms//cpu:x86_64"))],
         lin.exec_compatible_with,
     )
 

@@ -6,6 +6,17 @@ load("//private:repo.bzl", "prebuilt_binary_repo")
 
 DEFAULT_PLATFORMS = _DEFAULT_PLATFORMS
 
+_RESERVED_HUB_NAMES = (
+    "build",
+    "build.bazel",
+    "repo.bazel",
+    "workspace",
+    "workspace.bazel",
+    "workspace.bzlmod",
+    "toolchain_type",
+    "file",
+)
+
 _TOOLCHAIN_TAG = tag_class(
     attrs = {
         "archive_type": attr.string(default = ""),
@@ -31,42 +42,37 @@ _TOOLCHAIN_TAG = tag_class(
     },
 )
 
-def _sanitize_var_name(name):
+def _default_var_name(tag):
+    raw = tag.var_name or tag.name
     return "".join([
         ch if (ch.isalnum() or ch == "_") else "_"
-        for ch in name.upper().elems()
+        for ch in raw.upper().elems()
     ])
-
-def _default_var_name(tag):
-    if tag.var_name:
-        return tag.var_name
-    return _sanitize_var_name(tag.name)
-
-def _is_ascii_alnum(ch):
-    return ("a" <= ch and ch <= "z") or ("A" <= ch and ch <= "Z") or ("0" <= ch and ch <= "9")
 
 def _validate_tool_name(name, platforms):
     if not name:
         fail("prebuilt.toolchain: name must be non-empty")
     chars = name.elems()
-    if not _is_ascii_alnum(chars[0]):
-        fail("prebuilt.toolchain(%s): name must start with an ASCII letter or digit" % name)
+    if not chars[0].isalnum():
+        fail("prebuilt.toolchain(%s): name must start with a letter or digit" % name)
+    if chars[-1] == ".":
+        fail("prebuilt.toolchain(%s): name must not end with '.'" % name)
     for ch in chars:
-        if not (_is_ascii_alnum(ch) or ch in (".", "_", "-")):
-            fail("prebuilt.toolchain(%s): name may only contain [a-zA-Z0-9._-]" % name)
+        if not (ch.isalnum() or ch in (".", "_", "-")):
+            fail("prebuilt.toolchain(%s): name may only contain alphanumeric characters, '.', '_', and '-'" % name)
 
-    reserved = {
-        "toolchain_type": True,
-    }
+    reserved = {k: True for k in _RESERVED_HUB_NAMES}
     for plat in platforms:
-        reserved["is_" + plat] = True
-        reserved[plat + "_toolchain"] = True
-    if name in reserved:
-        fail("prebuilt.toolchain(%s): name collides with generated hub target %r" % (name, name))
+        reserved["is_" + plat.lower()] = True
+        reserved[plat.lower() + "_toolchain"] = True
+    if name.lower() in reserved:
+        fail("prebuilt.toolchain(%s): name collides with generated hub file or target %r" % (name, name))
 
 def _resolve_entries(tag, platforms, resolve):
     known_platforms = ", ".join(sorted(platforms.keys()))
     for attr_name, mapping in (
+        ("sha256s", tag.sha256s),
+        ("integrities", tag.integrities),
         ("urls", tag.urls),
         ("executables", tag.executables),
         ("archive_types", tag.archive_types),
@@ -82,7 +88,11 @@ def _resolve_entries(tag, platforms, resolve):
                     known_platforms,
                 ))
 
-    checksum_plats = {}
+    for attr_name, mapping in (("sha256s", tag.sha256s), ("integrities", tag.integrities)):
+        for plat, digest in mapping.items():
+            if not digest:
+                fail("prebuilt.toolchain(%s): %s[%r] must be non-empty" % (tag.name, attr_name, plat))
+
     for plat in tag.sha256s:
         if plat in tag.integrities:
             fail("prebuilt.toolchain(%s): set either sha256s[%r] or integrities[%r], not both" % (
@@ -90,33 +100,22 @@ def _resolve_entries(tag, platforms, resolve):
                 plat,
                 plat,
             ))
-        checksum_plats[plat] = True
-    for plat in tag.integrities:
-        checksum_plats[plat] = True
 
-    if checksum_plats:
+    pins = tag.sha256s | tag.integrities
+    if pins:
         for plat in tag.urls:
-            if plat not in checksum_plats:
+            if plat not in pins:
                 fail("prebuilt.toolchain(%s): urls[%r] has no matching entry in sha256s or integrities" % (
                     tag.name,
                     plat,
                 ))
-        selected = sorted(checksum_plats.keys())
-    elif tag.urls:
-        selected = sorted(tag.urls.keys())
-    elif resolve != None:
-        selected = sorted(platforms.keys())
-    else:
+
+    selected = sorted(pins or tag.urls or (platforms if resolve != None else {}))
+    if not selected:
         fail("prebuilt.toolchain(%s): set sha256s, integrities, or urls" % tag.name)
 
     resolved = []
     for plat in selected:
-        if plat not in platforms:
-            fail("prebuilt.toolchain(%s): unknown platform %r (known: %s)" % (
-                tag.name,
-                plat,
-                known_platforms,
-            ))
         meta = platforms[plat]
         if resolve != None:
             entry = resolve(tag, plat, meta)
@@ -129,6 +128,23 @@ def _resolve_entries(tag, platforms, resolve):
     if not resolved:
         fail("prebuilt.toolchain(%s): no platforms resolved" % tag.name)
     return resolved
+
+def _reconcile_pins(tag, plat, entry):
+    tag_sha = tag.sha256s.get(plat, "")
+    tag_int = tag.integrities.get(plat, "")
+    sha256 = getattr(entry, "sha256", "")
+    integrity = getattr(entry, "integrity", "")
+
+    if sha256 and integrity:
+        fail("prebuilt.toolchain(%s): set either sha256 or integrity for %r, not both" % (tag.name, plat))
+    if not sha256 and not integrity:
+        return tag_sha, tag_int
+    if (tag_sha and sha256 != tag_sha) or (tag_int and integrity != tag_int):
+        fail("prebuilt.toolchain(%s): resolver pin for %r conflicts with tag sha256s/integrities" % (
+            tag.name,
+            plat,
+        ))
+    return sha256, integrity
 
 def make_toolchain_extension(
         resolve = None,
@@ -166,19 +182,16 @@ def make_toolchain_extension(
 
     def _impl(module_ctx):
         hubs = {}
-        seen_tools = {}
+        seen_repos = {}
 
         for mod in module_ctx.modules:
             for tag in mod.tags.toolchain:
                 _validate_tool_name(tag.name, platforms)
                 target_hub = tag.hub or hub_name
-                if target_hub not in hubs:
-                    hubs[target_hub] = []
-                    seen_tools[target_hub] = {}
-
-                if tag.name in seen_tools[target_hub]:
+                tools = hubs.setdefault(target_hub, {})
+                key = tag.name.lower()
+                if key in tools:
                     fail("prebuilt.toolchain: duplicate tool %r in hub %r" % (tag.name, target_hub))
-                seen_tools[target_hub][tag.name] = True
 
                 tc_type = str(tag.toolchain_type) if tag.toolchain_type else default_type_str
                 tc_bzl = str(tag.toolchain_bzl) if tag.toolchain_bzl else default_bzl_str
@@ -193,13 +206,16 @@ def make_toolchain_extension(
 
                 for plat, entry in entries:
                     repo_name = "%s.%s.%s" % (target_hub, tag.name, plat)
-                    sha256 = getattr(entry, "sha256", "")
-                    integrity = getattr(entry, "integrity", "")
-                    if sha256 and integrity:
-                        fail("prebuilt.toolchain(%s): set either sha256 or integrity for %r, not both" % (
-                            tag.name,
-                            plat,
+                    repo_key = repo_name.lower()
+                    if repo_key in seen_repos:
+                        fail("prebuilt.toolchain: repository name %r collides with %r" % (
+                            repo_name,
+                            seen_repos[repo_key],
                         ))
+                    seen_repos[repo_key] = repo_name
+
+                    sha256, integrity = _reconcile_pins(tag, plat, entry)
+                    target_compat = getattr(entry, "target_compatible_with", []) or tag.target_compatible_with
 
                     prebuilt_binary_repo(
                         name = repo_name,
@@ -219,24 +235,22 @@ def make_toolchain_extension(
                         "platform": plat,
                         "repo": repo_name,
                         "exec_compatible_with": [str(c) for c in entry.exec_compatible_with],
-                        "target_compatible_with": [str(c) for c in getattr(entry, "target_compatible_with", [])],
+                        "target_compatible_with": [str(c) for c in target_compat],
                     })
 
-                hubs[target_hub].append({
+                tools[key] = {
                     "name": tag.name,
                     "toolchain_type": tc_type,
                     "platforms": platform_specs,
-                })
+                }
 
-        for target_hub, tool_list in hubs.items():
+        for target_hub, tools in hubs.items():
             prebuilt_hub_repo(
                 name = target_hub,
-                tools_json = json.encode(tool_list),
+                tools_json = json.encode(tools.values()),
             )
 
-        if hasattr(module_ctx, "extension_metadata"):
-            return module_ctx.extension_metadata(reproducible = True)
-        return None
+        return module_ctx.extension_metadata(reproducible = True)
 
     return module_extension(
         implementation = _impl,

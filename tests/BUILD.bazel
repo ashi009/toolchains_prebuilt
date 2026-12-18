@@ -2,7 +2,7 @@ load("@bazel_skylib//rules:run_binary.bzl", "run_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//:toolchain.bzl", "prebuilt_toolchain")
 load("//private:binary.bzl", "prebuilt_binary")
-load("//tests:custom_toolchain.bzl", "custom_jq_check")
+load("//tests:custom_toolchain.bzl", "custom_wasm_opt_check")
 load("//tests:resolver_test.bzl", "prebuilt_binary_exe_test", "prebuilt_toolchain_files_test", "resolver_test_suite")
 
 constraint_setting(name = "custom_target_setting")
@@ -14,7 +14,7 @@ constraint_value(
 )
 
 toolchain_type(
-    name = "custom_jq_toolchain_type",
+    name = "custom_wasm_opt_toolchain_type",
     visibility = ["//visibility:public"],
 )
 
@@ -87,31 +87,32 @@ run_binary(
 )
 
 genrule(
-    name = "jq_genrule",
-    outs = ["jq_genrule.txt"],
-    cmd = "$(JQ) -n '21 * 2' > $@",
-    toolchains = ["@prebuilt_toolchains//jq:toolchain_type"],
+    name = "wasm_opt_genrule",
+    outs = ["wasm_opt_genrule.txt"],
+    cmd = "$(WASM_OPT) --version | tr -d '\\r' > $@",
+    toolchains = ["@prebuilt_toolchains//wasm_opt:toolchain_type"],
 )
 
 genrule(
-    name = "jq_tools_genrule",
-    outs = ["jq_tools_genrule.txt"],
-    cmd = "$(execpath @prebuilt_toolchains//jq) -n '21 * 2' > $@",
-    tools = ["@prebuilt_toolchains//jq"],
+    name = "wasm_opt_tools_genrule",
+    outs = ["wasm_opt_tools_genrule.txt"],
+    cmd = "$(execpath @prebuilt_toolchains//wasm_opt) --version | tr -d '\\r' > $@",
+    tools = ["@prebuilt_toolchains//wasm_opt"],
 )
 
-custom_jq_check(name = "custom_jq_out")
+custom_wasm_opt_check(name = "custom_wasm_opt_out")
 
 sh_test(
     name = "verify_test",
     srcs = ["verify_test.sh"],
     args = [
-        "$(location @prebuilt_toolchains//jq)",
-        "$(location :jq_genrule)",
-        "$(location :jq_tools_genrule)",
-        "$(location :custom_jq_out)",
-        "$(location @factory_toolchains//jq)",
-        "$(location @prebuilt_toolchains//jq_custom)",
+        "$(location @prebuilt_toolchains//wasm_opt)",
+        "$(location @prebuilt_toolchains//wasm_opt:file)",
+        "$(location :wasm_opt_genrule)",
+        "$(location :wasm_opt_tools_genrule)",
+        "$(location :custom_wasm_opt_out)",
+        "$(location @factory_toolchains//wasm_opt)",
+        "$(location @prebuilt_toolchains//wasm_opt_custom)",
         "$(location :archive_fixture_bin)",
         "$(location :archive_fixture_genrule)",
         "$(location :archive_fixture_run_binary)",
@@ -120,11 +121,12 @@ sh_test(
         ":archive_fixture_bin",
         ":archive_fixture_genrule",
         ":archive_fixture_run_binary",
-        ":custom_jq_out",
-        ":jq_genrule",
-        ":jq_tools_genrule",
-        "@factory_toolchains//jq",
-        "@prebuilt_toolchains//jq",
-        "@prebuilt_toolchains//jq_custom",
+        ":custom_wasm_opt_out",
+        ":wasm_opt_genrule",
+        ":wasm_opt_tools_genrule",
+        "@factory_toolchains//wasm_opt",
+        "@prebuilt_toolchains//wasm_opt",
+        "@prebuilt_toolchains//wasm_opt:file",
+        "@prebuilt_toolchains//wasm_opt_custom",
     ],
 )

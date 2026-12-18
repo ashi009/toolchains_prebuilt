@@ -2,8 +2,7 @@
 
 def _prebuilt_toolchain_impl(ctx):
     binary = ctx.file.executable
-    extra_files = depset(ctx.files.files)
-    all_files = depset([binary], transitive = [extra_files])
+    all_files = depset([binary] + ctx.files.files)
     runfiles = ctx.runfiles(transitive_files = all_files)
     default_info = DefaultInfo(
         files = all_files,

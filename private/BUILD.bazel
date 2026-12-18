@@ -1,1 +1,9 @@
 # Internal implementation package.
+
+exports_files([
+    "binary.bzl",
+    "hub.bzl",
+    "hub_macro.bzl",
+    "platforms.bzl",
+    "repo.bzl",
+])

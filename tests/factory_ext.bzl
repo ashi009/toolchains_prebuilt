@@ -2,23 +2,22 @@
 
 load("//:factory.bzl", "make_toolchain_extension")
 
-def _resolve_jq(tag, _plat, meta):
-    ext = meta.vars["ext"]
+def _resolve_wasm_opt(tag, plat, meta):
+    platform = "aarch64-linux" if plat == "linux_arm64" else "{cpu}-{os}".format(**meta.vars)
     return struct(
         urls = [
-            "https://github.com/jqlang/jq/releases/download/jq-{ver}/jq-{os}-{arch}{ext}".format(
+            "https://github.com/WebAssembly/binaryen/releases/download/version_{ver}/binaryen-version_{ver}-{plat}.tar.gz".format(
                 ver = tag.version,
-                os = meta.vars["os"],
-                arch = meta.vars["goarch"],
-                ext = ext,
+                plat = platform,
             ),
         ],
-        sha256 = tag.sha256s[_plat],
-        executable = "jq" + ext,
+        strip_prefix = "binaryen-version_" + tag.version,
+        is_archive = True,
+        executable = "bin/wasm-opt" + meta.vars["ext"],
         exec_compatible_with = meta.constraints,
     )
 
-factory_jq = make_toolchain_extension(
+factory_wasm_opt = make_toolchain_extension(
     hub_name = "factory_toolchains",
-    resolve = _resolve_jq,
+    resolve = _resolve_wasm_opt,
 )

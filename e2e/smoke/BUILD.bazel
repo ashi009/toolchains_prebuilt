@@ -1,27 +1,27 @@
 load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 
 genrule(
-    name = "jq_make_var_out",
-    outs = ["jq_make_var.txt"],
-    cmd = "$(JQ) -n -j '21 * 2' > $@",
-    toolchains = ["@prebuilt_toolchains//jq:toolchain_type"],
+    name = "wasm_opt_make_var_out",
+    outs = ["wasm_opt_make_var.txt"],
+    cmd = "$(WASM_OPT) --version | tr -d '\\r' > $@",
+    toolchains = ["@prebuilt_toolchains//wasm_opt:toolchain_type"],
 )
 
 genrule(
-    name = "jq_tools_out",
-    outs = ["jq_tools.txt"],
-    cmd = "$(execpath @prebuilt_toolchains//jq) -n -j '21 * 2' > $@",
-    tools = ["@prebuilt_toolchains//jq"],
+    name = "wasm_opt_tools_out",
+    outs = ["wasm_opt_tools.txt"],
+    cmd = "$(execpath @prebuilt_toolchains//wasm_opt) --version | tr -d '\\r' > $@",
+    tools = ["@prebuilt_toolchains//wasm_opt"],
 )
 
 diff_test(
-    name = "jq_make_var_test",
-    file1 = ":jq_make_var_out",
-    file2 = "expected_42.txt",
+    name = "wasm_opt_make_var_test",
+    file1 = ":wasm_opt_make_var_out",
+    file2 = "expected_version.txt",
 )
 
 diff_test(
-    name = "jq_tools_test",
-    file1 = ":jq_tools_out",
-    file2 = "expected_42.txt",
+    name = "wasm_opt_tools_test",
+    file1 = ":wasm_opt_tools_out",
+    file2 = "expected_version.txt",
 )

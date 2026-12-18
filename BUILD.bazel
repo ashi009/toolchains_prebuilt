@@ -1,1 +1,7 @@
 # Public API .bzl files are in the root package; internal helpers stay private.
+
+exports_files([
+    "extensions.bzl",
+    "factory.bzl",
+    "toolchain.bzl",
+])

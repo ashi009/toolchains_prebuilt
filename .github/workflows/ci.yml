@@ -15,7 +15,7 @@ jobs:
           - ubuntu-latest
           - macos-latest
         bazel:
-          - "8.4.2"
+          - "8.3.0"
           - "9.x"
     runs-on: ${{ matrix.os }}
     env:
@@ -34,7 +34,7 @@ jobs:
           - macos-latest
           - windows-latest
         bazel:
-          - "8.4.2"
+          - "8.3.0"
           - "9.x"
     runs-on: ${{ matrix.os }}
     env:
