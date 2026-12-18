@@ -1,7 +1,7 @@
 """Unit tests for URL/archive/checksum template resolution."""
 
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts", "unittest")
-load("//private:platforms.bzl", "DEFAULT_PLATFORMS", "resolve_platform_spec")
+load("//prebuilt/private:platforms.bzl", "DEFAULT_PLATFORMS", "resolve_platform_spec")
 
 def _spec(**overrides):
     defaults = {

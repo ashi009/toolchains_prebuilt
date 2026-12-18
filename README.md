@@ -1,6 +1,6 @@
 # toolchains_prebuilt
 
-Minimal Bazel 8.3+ Bzlmod framework (relying only on `@platforms` and `@bazel_skylib`) for turning prebuilt single binaries or archives into lazy, platform-resolved toolchains.
+Minimal Bazel 8.3+ Bzlmod framework (relying only on `@platforms`, `@bazel_skylib`, and `@package_metadata`) for turning prebuilt single binaries or archives into lazy, platform-resolved toolchains.
 
 ## Why `toolchains_prebuilt`?
 
@@ -13,7 +13,7 @@ Minimal Bazel 8.3+ Bzlmod framework (relying only on `@platforms` and `@bazel_sk
 ```starlark
 bazel_dep(name = "toolchains_prebuilt", version = "0.1.0")
 
-prebuilt = use_extension("@toolchains_prebuilt//:extensions.bzl", "prebuilt")
+prebuilt = use_extension("@toolchains_prebuilt//prebuilt:extensions.bzl", "prebuilt")
 
 prebuilt.toolchain(
     name = "wasm_opt",
@@ -103,7 +103,7 @@ Built-in placeholders per `DEFAULT_PLATFORMS` entry (`linux_amd64`, `linux_arm64
 
 Any platform can override derived defaults individually via `urls`, `executables`, `archive_types`, `strip_prefixes`, or `platform_names`. Use `sha256s` for hex SHA-256 checksums or `integrities` for SRI strings (`sha256-...`).
 
-## Custom Derivation & Providers (`factory.bzl`)
+## Custom Derivation & Providers (`prebuilt/factory.bzl`)
 
 Use `make_toolchain_extension(...)` in your own `.bzl` to pass a custom Starlark `resolve(tag, platform_name, platform_meta)` function or custom `toolchain_rule` / `toolchain_type`. Callback pins (`sha256`/`integrity`) and `target_compatible_with` automatically inherit values declared on the `toolchain` tag when omitted by `resolve`.
 

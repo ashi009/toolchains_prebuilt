@@ -1,0 +1,30 @@
+load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "extensions.bzl",
+    "factory.bzl",
+    "toolchain.bzl",
+])
+
+bzl_library(
+    name = "extensions",
+    srcs = ["extensions.bzl"],
+    deps = [":factory"],
+)
+
+bzl_library(
+    name = "factory",
+    srcs = ["factory.bzl"],
+    deps = [
+        "//prebuilt/private:hub",
+        "//prebuilt/private:platforms",
+        "//prebuilt/private:repo",
+    ],
+)
+
+bzl_library(
+    name = "toolchain",
+    srcs = ["toolchain.bzl"],
+)

@@ -5,6 +5,7 @@ module(
 )
 
 bazel_dep(name = "bazel_skylib", version = "1.9.0")
+bazel_dep(name = "package_metadata", version = "0.0.6")
 bazel_dep(name = "platforms", version = "1.1.0")
 
 bazel_dep(name = "bazel_skylib_gazelle_plugin", version = "1.8.2", dev_dependency = True)
@@ -32,7 +33,7 @@ _WASM_OPT_SHA256S = {
     "windows_arm64": "40db97baf6aa7c0d9d105a745572a7a92ed345358b86ecf59f5410e9b2a856e",
 }
 
-prebuilt = use_extension("//:extensions.bzl", "prebuilt", dev_dependency = True)
+prebuilt = use_extension("//prebuilt:extensions.bzl", "prebuilt", dev_dependency = True)
 
 prebuilt.toolchain(
     name = "wasm_opt",

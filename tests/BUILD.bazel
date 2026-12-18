@@ -1,7 +1,7 @@
 load("@bazel_skylib//rules:run_binary.bzl", "run_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
-load("//:toolchain.bzl", "prebuilt_toolchain")
-load("//private:binary.bzl", "prebuilt_binary")
+load("//prebuilt:toolchain.bzl", "prebuilt_toolchain")
+load("//prebuilt/private:binary.bzl", "prebuilt_binary")
 load("//tests:custom_toolchain.bzl", "custom_wasm_opt_check")
 load("//tests:resolver_test.bzl", "prebuilt_binary_exe_test", "prebuilt_toolchain_files_test", "resolver_test_suite")
 

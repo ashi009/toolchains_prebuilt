@@ -1,8 +1,8 @@
 """Bzlmod module extension factory for prebuilt single-binary toolchains."""
 
-load("//private:hub.bzl", "prebuilt_hub_repo")
-load("//private:platforms.bzl", _DEFAULT_PLATFORMS = "DEFAULT_PLATFORMS", "resolve_platform_spec")
-load("//private:repo.bzl", "prebuilt_binary_repo")
+load("//prebuilt/private:hub.bzl", "prebuilt_hub_repo")
+load("//prebuilt/private:platforms.bzl", _DEFAULT_PLATFORMS = "DEFAULT_PLATFORMS", "resolve_platform_spec")
+load("//prebuilt/private:repo.bzl", "prebuilt_binary_repo")
 
 DEFAULT_PLATFORMS = _DEFAULT_PLATFORMS
 

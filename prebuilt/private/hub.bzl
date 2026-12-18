@@ -1,6 +1,6 @@
 """Hub repository generating toolchain_type, select-based binary/file aliases, and toolchains."""
 
-_HUB_MACRO_BZL = str(Label("//private:hub_macro.bzl"))
+_HUB_MACRO_BZL = str(Label("//prebuilt/private:hub_macro.bzl"))
 
 def _prebuilt_hub_repo_impl(rctx):
     tools = json.decode(rctx.attr.tools_json)

@@ -1,7 +1,7 @@
 """Lazy per-platform repository rule for fetching a prebuilt tool."""
 
-_BINARY_BZL = str(Label("//private:binary.bzl"))
-_DEFAULT_TOOLCHAIN_BZL = str(Label("//:toolchain.bzl"))
+_BINARY_BZL = str(Label("//prebuilt/private:binary.bzl"))
+_DEFAULT_TOOLCHAIN_BZL = str(Label("//prebuilt:toolchain.bzl"))
 
 _REPO_FILES = (
     "BUILD",

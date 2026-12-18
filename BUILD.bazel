@@ -1,42 +1,27 @@
-# Public API .bzl files are in the root package; internal helpers stay private.
-
 # gazelle:exclude e2e
 # gazelle:exclude tests
 
-load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
+load("@package_metadata//licenses/rules:license.bzl", "license")
+load("@package_metadata//purl:purl.bzl", "purl")
+load("@package_metadata//rules:package_metadata.bzl", "package_metadata")
+
+package_metadata(
+    name = "package_metadata",
+    purl = purl.bazel(
+        module_name(),
+        module_version(),
+    ),
+    visibility = ["//visibility:public"],
+)
+
+license(
+    name = "license",
+    kind = "@package_metadata//licenses/spdx:MIT",
+    text = "LICENSE",
+)
 
 alias(
     name = "gazelle",
     actual = "//tools:gazelle",
     tags = ["manual"],
-)
-
-exports_files([
-    "extensions.bzl",
-    "factory.bzl",
-    "toolchain.bzl",
-])
-
-bzl_library(
-    name = "factory",
-    srcs = ["factory.bzl"],
-    visibility = ["//visibility:public"],
-    deps = [
-        "//private:hub",
-        "//private:platforms",
-        "//private:repo",
-    ],
-)
-
-bzl_library(
-    name = "extensions",
-    srcs = ["extensions.bzl"],
-    visibility = ["//visibility:public"],
-    deps = [":factory"],
-)
-
-bzl_library(
-    name = "toolchain",
-    srcs = ["toolchain.bzl"],
-    visibility = ["//visibility:public"],
 )
