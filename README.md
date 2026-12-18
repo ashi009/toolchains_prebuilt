@@ -1,6 +1,6 @@
 # toolchains_prebuilt
 
-Minimal Bazel 8.3+ Bzlmod framework (relying only on `@platforms`) for turning prebuilt single binaries or archives into lazy, platform-resolved toolchains.
+Minimal Bazel 8.3+ Bzlmod framework (relying only on `@platforms` and `@bazel_skylib`) for turning prebuilt single binaries or archives into lazy, platform-resolved toolchains.
 
 ## Why `toolchains_prebuilt`?
 

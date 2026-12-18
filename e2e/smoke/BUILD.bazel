@@ -3,14 +3,14 @@ load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 genrule(
     name = "wasm_opt_make_var_out",
     outs = ["wasm_opt_make_var.txt"],
-    cmd = "$(WASM_OPT) --version | tr -d '\\r' > $@",
+    cmd = "$(WASM_OPT) --version | tr -d '\\r\\n' > $@",
     toolchains = ["@prebuilt_toolchains//wasm_opt:toolchain_type"],
 )
 
 genrule(
     name = "wasm_opt_tools_out",
     outs = ["wasm_opt_tools.txt"],
-    cmd = "$(execpath @prebuilt_toolchains//wasm_opt) --version | tr -d '\\r' > $@",
+    cmd = "$(execpath @prebuilt_toolchains//wasm_opt) --version | tr -d '\\r\\n' > $@",
     tools = ["@prebuilt_toolchains//wasm_opt"],
 )
 
