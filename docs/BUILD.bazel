@@ -1,0 +1,17 @@
+starlark_doc_extract(
+    name = "extensions_doc",
+    src = "//prebuilt:extensions.bzl",
+    deps = ["//prebuilt:extensions"],
+)
+
+starlark_doc_extract(
+    name = "factory_doc",
+    src = "//prebuilt:factory.bzl",
+    deps = ["//prebuilt:factory"],
+)
+
+starlark_doc_extract(
+    name = "toolchain_doc",
+    src = "//prebuilt:toolchain.bzl",
+    deps = ["//prebuilt:toolchain"],
+)

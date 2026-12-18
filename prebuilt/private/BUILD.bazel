@@ -1,0 +1,28 @@
+load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
+
+package(default_visibility = ["//prebuilt:__subpackages__"])
+
+bzl_library(
+    name = "binary",
+    srcs = ["binary.bzl"],
+)
+
+bzl_library(
+    name = "hub",
+    srcs = ["hub.bzl"],
+)
+
+bzl_library(
+    name = "hub_macro",
+    srcs = ["hub_macro.bzl"],
+)
+
+bzl_library(
+    name = "platforms",
+    srcs = ["platforms.bzl"],
+)
+
+bzl_library(
+    name = "repo",
+    srcs = ["repo.bzl"],
+)
