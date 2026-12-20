@@ -19,9 +19,27 @@ _RESERVED_REPO_NAMES = _REPO_FILES + (
     "_prebuilt_toolchain",
 )
 
+def _remove_nested_build_files(rctx):
+    root = rctx.path(".")
+    root_real = str(root.realpath)
+    stack = [root]
+    visited = {root_real: True}
+    for _ in range(1000000):
+        if not stack:
+            break
+        current = stack.pop()
+        for entry in current.readdir():
+            if entry.is_dir:
+                real = str(entry.realpath)
+                if real not in visited and real.startswith(root_real + "/"):
+                    visited[real] = True
+                    stack.append(entry)
+            elif entry.basename in ("BUILD", "BUILD.bazel"):
+                rctx.delete(entry)
+
 def _prebuilt_binary_repo_impl(rctx):
     exec_rel = rctx.attr.executable
-    if exec_rel in _RESERVED_REPO_NAMES:
+    if exec_rel in _RESERVED_REPO_NAMES or exec_rel.rsplit("/", 1)[-1] in ("BUILD", "BUILD.bazel"):
         fail("prebuilt_binary_repo(%s): executable %r collides with a reserved repo file or target name" % (
             rctx.name,
             exec_rel,
@@ -37,6 +55,7 @@ def _prebuilt_binary_repo_impl(rctx):
             stripPrefix = rctx.attr.strip_prefix,
             **common
         )
+        _remove_nested_build_files(rctx)
     else:
         rctx.download(
             output = exec_rel,

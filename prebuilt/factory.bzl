@@ -188,6 +188,13 @@ def make_toolchain_extension(
             for tag in mod.tags.toolchain:
                 _validate_tool_name(tag.name, platforms)
                 target_hub = tag.hub or hub_name
+                hub_key = target_hub.lower()
+                if hub_key in seen_repos and target_hub not in hubs:
+                    fail("prebuilt.toolchain: repository name %r collides with %r" % (
+                        target_hub,
+                        seen_repos[hub_key],
+                    ))
+                seen_repos[hub_key] = target_hub
                 tools = hubs.setdefault(target_hub, {})
                 key = tag.name.lower()
                 if key in tools:
@@ -215,7 +222,9 @@ def make_toolchain_extension(
                     seen_repos[repo_key] = repo_name
 
                     sha256, integrity = _reconcile_pins(tag, plat, entry)
-                    target_compat = getattr(entry, "target_compatible_with", []) or tag.target_compatible_with
+                    target_compat = getattr(entry, "target_compatible_with", None)
+                    if target_compat == None:
+                        target_compat = tag.target_compatible_with
 
                     prebuilt_binary_repo(
                         name = repo_name,

@@ -19,7 +19,7 @@ prebuilt.toolchain(
         "linux_amd64": "50b9fa62b9abea752da92ec57e0c555fee578760cd237c40107957715d2976ba",
         "linux_arm64": "81d46b86b10876ab615eec67e09fcc5615115a7b189cfe3d466725ee36c46ac2",
         "windows_amd64": "1405d2f51377859ccf5fcd2c59c0a8c5756373e691ca0eeb5219f646b743e3aa",
-        "windows_arm64": "40db97baf6aa7c0d9d105a745572a7a92ed345358b86ecf59f5410e9b2a856e",
+        "windows_arm64": "40db97baf6aa7c0d9d105a5745572a7a92ed345358b86ecf59f5410e9b2a856e",
     },
     strip_prefix = "binaryen-version_{version}",
     url = "https://github.com/WebAssembly/binaryen/releases/download/version_{version}/binaryen-version_{version}-{cpu}-{os}.tar.gz",
