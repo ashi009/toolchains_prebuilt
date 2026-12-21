@@ -1,0 +1,6 @@
+{
+  "docs_url": "https://github.com/{OWNER}/toolchains_prebuilt/releases/download/{TAG}/{REPO}-{VERSION}.docs.tar.gz",
+  "integrity": "",
+  "strip_prefix": "{REPO}-{VERSION}",
+  "url": "https://github.com/{OWNER}/toolchains_prebuilt/releases/download/{TAG}/{REPO}-{VERSION}.tar.gz"
+}
