@@ -24,6 +24,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Run root tests
         run: bazel test --test_output=errors //...
+      - name: Run integration tests
+        working-directory: e2e/integration
+        run: bazel test --test_output=errors //...
 
   smoke-e2e:
     strategy:

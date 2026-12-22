@@ -40,7 +40,7 @@ custom_wasm_opt_toolchain = rule(
 )
 
 def _custom_wasm_opt_check_impl(ctx):
-    tc = ctx.toolchains["//tests:custom_wasm_opt_toolchain_type"]
+    tc = ctx.toolchains["//:custom_wasm_opt_toolchain_type"]
     out = ctx.actions.declare_file(ctx.attr.name + ".txt")
     ctx.actions.run_shell(
         inputs = tc.custom.files,
@@ -52,5 +52,5 @@ def _custom_wasm_opt_check_impl(ctx):
 
 custom_wasm_opt_check = rule(
     implementation = _custom_wasm_opt_check_impl,
-    toolchains = ["//tests:custom_wasm_opt_toolchain_type"],
+    toolchains = ["//:custom_wasm_opt_toolchain_type"],
 )

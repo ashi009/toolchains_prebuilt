@@ -197,10 +197,10 @@ def _prebuilt_toolchain_files_test_impl(ctx):
     target = analysistest.target_under_test(env)
 
     file_basenames = sorted([f.basename for f in target[DefaultInfo].files.to_list()])
-    asserts.equals(env, ["custom_toolchain.bzl", "verify_test.sh"], file_basenames)
+    asserts.equals(env, ["hello.sh", "message.txt"], file_basenames)
 
     runfile_basenames = sorted([f.basename for f in target[DefaultInfo].default_runfiles.files.to_list()])
-    asserts.equals(env, ["custom_toolchain.bzl", "verify_test.sh"], runfile_basenames)
+    asserts.equals(env, ["hello.sh", "message.txt"], runfile_basenames)
 
     return analysistest.end(env)
 

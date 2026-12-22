@@ -11,7 +11,7 @@ Minimal Bazel 8.3+ Bzlmod framework (relying only on `@platforms`, `@bazel_skyli
 ## Quick Start (`MODULE.bazel`)
 
 ```starlark
-bazel_dep(name = "toolchains_prebuilt", version = "0.1.0")
+bazel_dep(name = "toolchains_prebuilt", version = "0.2.0")
 
 prebuilt = use_extension("@toolchains_prebuilt//prebuilt:extensions.bzl", "prebuilt")
 

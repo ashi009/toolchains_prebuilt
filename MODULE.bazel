@@ -1,6 +1,6 @@
 module(
     name = "toolchains_prebuilt",
-    version = "0.1.0",
+    version = "0.2.0",
     bazel_compatibility = [">=8.3.0"],
 )
 
@@ -10,81 +10,3 @@ bazel_dep(name = "platforms", version = "1.1.0")
 
 bazel_dep(name = "bazel_skylib_gazelle_plugin", version = "1.8.2", dev_dependency = True)
 bazel_dep(name = "gazelle", version = "0.55.0", dev_dependency = True, repo_name = "bazel_gazelle")
-bazel_dep(name = "rules_shell", version = "0.6.1", dev_dependency = True)
-
-_WASM_OPT_VERSION = "129"
-
-_WASM_OPT_URL = "https://github.com/WebAssembly/binaryen/releases/download/version_{version}/binaryen-version_{version}-{cpu}-{os}.tar.gz"
-
-_WASM_OPT_URLS = {
-    "linux_arm64": "https://github.com/WebAssembly/binaryen/releases/download/version_{version}/binaryen-version_{version}-aarch64-linux.tar.gz",
-}
-
-_WASM_OPT_STRIP_PREFIX = "binaryen-version_{version}"
-
-_WASM_OPT_EXECUTABLE = "bin/wasm-opt{ext}"
-
-_WASM_OPT_SHA256S = {
-    "darwin_amd64": "cc38897d3d93c968f24819fae210e04afd0146d0e2467e307207ea7e798a59b9",
-    "darwin_arm64": "d1bb014775ca3002506712b81b4406d126ff6845e8b2f343bc2696a1a88b7117",
-    "linux_amd64": "50b9fa62b9abea752da92ec57e0c555fee578760cd237c40107957715d2976ba",
-    "linux_arm64": "81d46b86b10876ab615eec67e09fcc5615115a7b189cfe3d466725ee36c46ac2",
-    "windows_amd64": "1405d2f51377859ccf5fcd2c59c0a8c5756373e691ca0eeb5219f646b743e3aa",
-    "windows_arm64": "40db97baf6aa7c0d9d105a5745572a7a92ed345358b86ecf59f5410e9b2a856e",
-}
-
-prebuilt = use_extension("//prebuilt:extensions.bzl", "prebuilt", dev_dependency = True)
-
-prebuilt.toolchain(
-    name = "wasm_opt",
-    executable = _WASM_OPT_EXECUTABLE,
-    sha256s = _WASM_OPT_SHA256S,
-    strip_prefix = _WASM_OPT_STRIP_PREFIX,
-    url = _WASM_OPT_URL,
-    urls = _WASM_OPT_URLS,
-    version = _WASM_OPT_VERSION,
-)
-
-prebuilt.toolchain(
-    name = "wasm_opt_custom",
-    executable = _WASM_OPT_EXECUTABLE,
-    sha256s = _WASM_OPT_SHA256S,
-    strip_prefix = _WASM_OPT_STRIP_PREFIX,
-    toolchain_bzl = "//tests:custom_toolchain.bzl",
-    toolchain_rule = "custom_wasm_opt_toolchain",
-    toolchain_type = "//tests:custom_wasm_opt_toolchain_type",
-    url = _WASM_OPT_URL,
-    urls = _WASM_OPT_URLS,
-    version = _WASM_OPT_VERSION,
-)
-
-prebuilt.toolchain(
-    name = "wasm_opt_constrained",
-    executable = _WASM_OPT_EXECUTABLE,
-    sha256s = {
-        "darwin_arm64": _WASM_OPT_SHA256S["darwin_arm64"],
-        "linux_amd64": _WASM_OPT_SHA256S["linux_amd64"],
-    },
-    strip_prefix = _WASM_OPT_STRIP_PREFIX,
-    target_compatible_with = ["//tests:custom_target_constraint"],
-    url = _WASM_OPT_URL,
-    version = _WASM_OPT_VERSION,
-)
-
-use_repo(prebuilt, "prebuilt_toolchains")
-
-factory_wasm_opt = use_extension("//tests:factory_ext.bzl", "factory_wasm_opt", dev_dependency = True)
-
-factory_wasm_opt.toolchain(
-    name = "wasm_opt",
-    sha256s = _WASM_OPT_SHA256S,
-    version = _WASM_OPT_VERSION,
-)
-
-use_repo(factory_wasm_opt, "factory_toolchains")
-
-register_toolchains(
-    "@prebuilt_toolchains//...",
-    "@factory_toolchains//...",
-    dev_dependency = True,
-)

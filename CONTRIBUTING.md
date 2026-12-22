@@ -44,8 +44,8 @@ To create a release, tag the commit on `main` and push the tag matching `v*.*.*`
 
 ```sh
 git fetch
-git tag v0.1.0 origin/main
-git push origin v0.1.0
+git tag v0.2.0 origin/main
+git push origin v0.2.0
 ```
 
 GitHub Actions (`.github/workflows/release.yml`) packages the release and docs tarballs and creates the GitHub release.

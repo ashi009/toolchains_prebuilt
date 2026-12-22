@@ -1,6 +1,6 @@
 """Demonstrates Layer 2 custom URL derivation via make_toolchain_extension."""
 
-load("//prebuilt:factory.bzl", "make_toolchain_extension")
+load("@toolchains_prebuilt//prebuilt:factory.bzl", "make_toolchain_extension")
 
 def _resolve_wasm_opt(tag, plat, meta):
     platform = "aarch64-linux" if plat == "linux_arm64" else "{cpu}-{os}".format(**meta.vars)

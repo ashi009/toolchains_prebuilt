@@ -1,8 +1,7 @@
+load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 load("@bazel_skylib//rules:run_binary.bzl", "run_binary")
-load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//prebuilt:toolchain.bzl", "prebuilt_toolchain")
 load("//prebuilt/private:binary.bzl", "prebuilt_binary")
-load("//tests:custom_toolchain.bzl", "custom_wasm_opt_check")
 load("//tests:resolver_test.bzl", "prebuilt_binary_exe_test", "prebuilt_toolchain_files_test", "resolver_test_suite")
 
 constraint_setting(name = "custom_target_setting")
@@ -10,11 +9,6 @@ constraint_setting(name = "custom_target_setting")
 constraint_value(
     name = "custom_target_constraint",
     constraint_setting = ":custom_target_setting",
-    visibility = ["//visibility:public"],
-)
-
-toolchain_type(
-    name = "custom_wasm_opt_toolchain_type",
     visibility = ["//visibility:public"],
 )
 
@@ -38,8 +32,8 @@ resolver_test_suite(name = "resolver_tests")
 
 prebuilt_toolchain(
     name = "sample_prebuilt_toolchain",
-    executable = "verify_test.sh",
-    files = ["custom_toolchain.bzl"],
+    executable = "archive_fixture/bin/hello.sh",
+    files = ["archive_fixture/bin/message.txt"],
 )
 
 prebuilt_toolchain_files_test(
@@ -86,47 +80,14 @@ run_binary(
     tool = ":archive_fixture_bin",
 )
 
-genrule(
-    name = "wasm_opt_genrule",
-    outs = ["wasm_opt_genrule.txt"],
-    cmd = "$(WASM_OPT) --version | tr -d '\\r' > $@",
-    toolchains = ["@prebuilt_toolchains//wasm_opt:toolchain_type"],
+diff_test(
+    name = "archive_fixture_genrule_test",
+    file1 = ":archive_fixture_genrule",
+    file2 = "archive_fixture/bin/message.txt",
 )
 
-genrule(
-    name = "wasm_opt_tools_genrule",
-    outs = ["wasm_opt_tools_genrule.txt"],
-    cmd = "$(execpath @prebuilt_toolchains//wasm_opt) --version | tr -d '\\r' > $@",
-    tools = ["@prebuilt_toolchains//wasm_opt"],
-)
-
-custom_wasm_opt_check(name = "custom_wasm_opt_out")
-
-sh_test(
-    name = "verify_test",
-    srcs = ["verify_test.sh"],
-    args = [
-        "$(location @prebuilt_toolchains//wasm_opt)",
-        "$(location @prebuilt_toolchains//wasm_opt:file)",
-        "$(location :wasm_opt_genrule)",
-        "$(location :wasm_opt_tools_genrule)",
-        "$(location :custom_wasm_opt_out)",
-        "$(location @factory_toolchains//wasm_opt)",
-        "$(location @prebuilt_toolchains//wasm_opt_custom)",
-        "$(location :archive_fixture_bin)",
-        "$(location :archive_fixture_genrule)",
-        "$(location :archive_fixture_run_binary)",
-    ],
-    data = [
-        ":archive_fixture_bin",
-        ":archive_fixture_genrule",
-        ":archive_fixture_run_binary",
-        ":custom_wasm_opt_out",
-        ":wasm_opt_genrule",
-        ":wasm_opt_tools_genrule",
-        "@factory_toolchains//wasm_opt",
-        "@prebuilt_toolchains//wasm_opt",
-        "@prebuilt_toolchains//wasm_opt:file",
-        "@prebuilt_toolchains//wasm_opt_custom",
-    ],
+diff_test(
+    name = "archive_fixture_run_binary_test",
+    file1 = ":archive_fixture_run_binary",
+    file2 = "archive_fixture/bin/message.txt",
 )
